@@ -71,3 +71,39 @@ class VectorStore :
         
         return sorted_results[:k]
 
+    def add_bulk(self,ids , vectors):
+        if len(ids) != len(vectors):
+            raise ValueError("ids and vectors must have the same length")
+
+        new = {}
+        for id,vector in zip(ids,vectors):
+            vector = np.asarray(vector , dtype=float)
+
+            if vector.ndim != 1 :
+                raise ValueError(f"ID '{id}': this is not a vector")
+            elif len(vector) != self.dim:
+                raise ValueError(f"ID '{id}': vector must have {self.dim} values, got {len(vector)}")
+            elif id in self.vector or id in new:
+                raise ValueError(f"ID '{id}' already exists")
+            
+            
+            new[id]= vector
+        self.vector.update(new)
+
+
+
+store = VectorStore(dim=2)
+store.add_bulk(["a", "b", "c"], [[1, 0], [0, 1], [1, 1]])
+print(len(store))                  # 3
+
+try:
+    store.add_bulk(["d", "e"], [[5, 5], [1, 2, 3]])   # dusra vector galat
+except ValueError as e:
+    print("Error:", e)
+print(len(store))                  # abhi bhi 3 ("d" add nahi hona chahiye)
+
+try:
+    store.add_bulk(["x", "x"], [[1, 1], [2, 2]])      # ID repeat
+except ValueError as e:
+    print("Error:", e)
+print(len(store))                  # abhi bhi 3
