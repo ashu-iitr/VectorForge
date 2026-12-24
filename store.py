@@ -1,13 +1,15 @@
 import numpy as np
-from similarity import dot_product , euclidean_distance , cosine_similarity
-
+from similarity import (dot_product, euclidean_distance, cosine_similarity,
+                        dot_product_batch, euclidean_distance_batch, cosine_similarity_batch)
 
 class VectorStore :
 
     def __init__(self,dim ):
         if not isinstance(dim, int) or dim < 1:
             raise ValueError("dim must be a positive integer")
-        
+
+        self._matrix = None
+        self._ids = None
         self.dim = dim
         self.vector = {}
 
@@ -23,10 +25,41 @@ class VectorStore :
             raise ValueError (f"ID '{id}' already exists")
         else:
             self.vector[id] = vector
+
+        self._matrix = None      # cache purana ho gaya
+        self._ids = None
+
+    def add_bulk(self,ids , vectors):
+            if len(ids) != len(vectors):
+                raise ValueError("ids and vectors must have the same length")
+    
+            new = {}
+            for id,vector in zip(ids,vectors):
+                vector = np.asarray(vector , dtype=float)
+    
+                if vector.ndim != 1 :
+                    raise ValueError(f"ID '{id}': this is not a vector")
+                elif len(vector) != self.dim:
+                    raise ValueError(f"ID '{id}': vector must have {self.dim} values, got {len(vector)}")
+                elif id in self.vector or id in new:
+                    raise ValueError(f"ID '{id}' already exists")
+                
+                
+                new[id]= vector
+            self.vector.update(new)
+            self._matrix = None      # cache purana ho gaya
+            self._ids = None
+
     def __len__(self):
         return len(self.vector)
 
-    def search (self,query,k=5, metric = "cosine"):
+    def _build_matrix(self):     # <-- yahan paste karo
+        if self._matrix is None:
+            self._ids = list(self.vector.keys())
+            self._matrix = np.array(list(self.vector.values()))
+
+
+    def search_slow (self,query,k=5, metric = "cosine"):
 
         query = np.asarray(query , dtype= float)
 
@@ -71,39 +104,38 @@ class VectorStore :
         
         return sorted_results[:k]
 
-    def add_bulk(self,ids , vectors):
-        if len(ids) != len(vectors):
-            raise ValueError("ids and vectors must have the same length")
 
-        new = {}
-        for id,vector in zip(ids,vectors):
-            vector = np.asarray(vector , dtype=float)
+    def search(self, query, k=5, metric="cosine"):
+        query = np.asarray(query, dtype=float)
+        if query.ndim != 1:
+            raise ValueError("Query must be a 1-dimensional vector")
+        if len(query) != self.dim:
+            raise ValueError(f"Query must have {self.dim} values, got {len(query)}")
+        if not isinstance(k, int) or k < 1:
+            raise ValueError("k must be an integer >= 1")
 
-            if vector.ndim != 1 :
-                raise ValueError(f"ID '{id}': this is not a vector")
-            elif len(vector) != self.dim:
-                raise ValueError(f"ID '{id}': vector must have {self.dim} values, got {len(vector)}")
-            elif id in self.vector or id in new:
-                raise ValueError(f"ID '{id}' already exists")
-            
-            
-            new[id]= vector
-        self.vector.update(new)
+        if metric == "cosine":
+            batch_fn = cosine_similarity_batch
+            higher_is_better = True
+        elif metric == "euclidean":
+            batch_fn = euclidean_distance_batch
+            higher_is_better = False
+        elif metric == "dot":
+            batch_fn = dot_product_batch
+            higher_is_better = True
+        else:
+            raise ValueError(f"Unknown metric '{metric}'. Use 'cosine', 'euclidean' or 'dot'")
 
+        if len(self.vector) == 0:
+            return []
 
+        self._build_matrix()
+        scores = batch_fn(self._matrix, query)      # N scores, ek saath
 
-store = VectorStore(dim=2)
-store.add_bulk(["a", "b", "c"], [[1, 0], [0, 1], [1, 1]])
-print(len(store))                  # 3
+        order = np.argsort(scores)                  # chhote se bade ke indexes
+        if higher_is_better:
+            order = order[::-1]                     # ulta: bade pehle
+        top = order[:k]
 
-try:
-    store.add_bulk(["d", "e"], [[5, 5], [1, 2, 3]])   # dusra vector galat
-except ValueError as e:
-    print("Error:", e)
-print(len(store))                  # abhi bhi 3 ("d" add nahi hona chahiye)
-
-try:
-    store.add_bulk(["x", "x"], [[1, 1], [2, 2]])      # ID repeat
-except ValueError as e:
-    print("Error:", e)
-print(len(store))                  # abhi bhi 3
+        return [(self._ids[i], float(scores[i])) for i in top]
+         

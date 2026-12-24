@@ -1,3 +1,5 @@
+from store import VectorStore
+
 store = VectorStore(dim=2)
 store.add("a", [1, 0])
 store.add("b", [0, 1])
