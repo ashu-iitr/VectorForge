@@ -60,17 +60,15 @@ class Kmeans:
 
         return np.array(new_centroids)
         
-rng = np.random.default_rng(0)
-X = np.vstack([rng.normal([0, 0], 0.5, (50, 2)),
-               rng.normal([10, 10], 0.5, (50, 2)),
-               rng.normal([0, 10], 0.5, (50, 2))])
-labels = Kmeans(n_clusters=3,max_iters=100).fit_predict(X)
+if __name__ == "__main__":
+    rng = np.random.default_rng(0)
+    X = np.vstack([rng.normal([0, 0], 0.5, (50, 2)),
+                   rng.normal([10, 10], 0.5, (50, 2)),
+                   rng.normal([0, 10], 0.5, (50, 2))])
+    labels = Kmeans(n_clusters=3, max_iters=100).fit_predict(X)
 
-
-plt.scatter(X[:, 0], X[:, 1], c=labels, cmap='viridis')
-
-plt.xlabel("X")
-plt.ylabel("Y")
-plt.title("K-Means Clustering")
-
-plt.show()
+    plt.scatter(X[:, 0], X[:, 1], c=labels, cmap="viridis")
+    plt.xlabel("X")
+    plt.ylabel("Y")
+    plt.title("K-Means Clustering")
+    plt.show()
