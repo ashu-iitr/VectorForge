@@ -138,4 +138,23 @@ class VectorStore :
         top = order[:k]
 
         return [(self._ids[i], float(scores[i])) for i in top]
-         
+
+
+
+    def save(self, path):
+        ids = list(self.vector.keys())
+        if ids:
+            matrix = np.array(list(self.vector.values()))
+        else:
+            matrix = np.empty((0, self.dim))
+        np.savez(path, dim=self.dim, ids=np.array(ids), vectors=matrix)
+
+    
+    @classmethod
+    def load(cls, path):
+        data = np.load(path)
+        store = cls(dim=int(data["dim"]))
+        ids = data["ids"].tolist()
+        if ids:
+            store.add_bulk(ids, data["vectors"])
+        return store
