@@ -30,18 +30,14 @@ class Kmeans:
     
 
     def assign_clusters(self,X):
-        cluster_group = []
-        distances = []
+        
 
-        for row in X:
-            for centroid in self.centroids:
-                distances.append(np.dot(row-centroid,row-centroid))
-            min_distance = min(distances)
-            index_position = distances.index(min_distance)
-            cluster_group.append(index_position)
-            distances.clear()
+        X = np.asarray(X , dtype=float)    
+        scores = -2 * (X @ self.centroids.T) + (self.centroids ** 2).sum(axis=1)
+        return np.argmin(scores, axis=1)
+           
 
-        return np.array(cluster_group)
+        
 
     def move_centroid(self, X, cluster_group):
 
@@ -72,3 +68,4 @@ if __name__ == "__main__":
     plt.ylabel("Y")
     plt.title("K-Means Clustering")
     plt.show()
+
