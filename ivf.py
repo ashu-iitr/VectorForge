@@ -98,6 +98,29 @@ class IVFIndex :
 
         return [(self.ids[row], float(score)) for row, score in zip(top_rows, top_scores)]
 
+
+    def save(self, path):
+        labels = np.empty(len(self.ids), dtype=int)
+        for j, rows in enumerate(self.lists):
+            labels[rows] = j
+        np.savez(path,
+                centroids=self.centroids,
+                labels=labels,
+                ids=np.array(self.ids),
+                vectors=self.vectors,
+                n_clusters=self.n_clusters,
+                metric=self.metric)
+
+    @classmethod
+    def load(cls, path):
+        data = np.load(path)
+        index = cls(n_clusters=int(data["n_clusters"]), metric=str(data["metric"]))
+        index.centroids = data["centroids"]
+        index.vectors = data["vectors"]
+        index.ids = data["ids"].tolist()
+        labels = data["labels"]
+        index.lists = [np.where(labels == j)[0] for j in range(index.n_clusters)]
+        return index
         
 if __name__ == "__main__":
     from store import VectorStore
