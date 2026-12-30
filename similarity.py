@@ -24,7 +24,7 @@ def cosine_similarity(a,b):
     x = len(a)
     y = len(b)
                     
-    if x==0 or y== 0:
+    if  mod_a ==0 or mod_b == 0:
         raise ValueError("Cosine similarity is not defined for zero-length vectors.")
     else:
         return (dot_product(a,b) / (mod_a * mod_b))
